@@ -1,136 +1,134 @@
-*Este proyecto ha sido creado como parte del currículo de 42 por alcristo*
+*This project has been created as part of the 42 curriculum by [alcristo](https://github.com/alcristo)*
 
-# get\_next\_line
+# get_next_line
 
-## Descripción
+## Description
 
-En este proyecto la función `get_next_line` lee una línea de un descriptor de archivos. Si se ejecuta de forma recursiva lee las líneas posteriores en el descriptor de archivos. De esta forma se puede leer un descriptor de archivos si se llama a la función recursivamente. Esta función será útil en futuros proyectos, pues permitirá leer descriptores de archivos como la salida de errores.
+In this project the function `get_next_line` reads a line from a file descriptor. Executing the function recursively yields the next lines in such file descriptor, so a file descriptor can be read by calling the function recursively.
 
-Su principal finalidad didáctica es la comprensión y uso de las variables estáticas. Éstas son variables que se mantienen constantes a lo largo de toda la ejecución del programa.
+Its main end is to understand static variables, which remain constant while the program is running.
 
-### Funcionamiento
+### How does it work
 
-La función `get_next_line` se ejecuta con el siguiente formato:
+The function `get_next_line`'s signature is:
 
-```vim
+```c
 char *get_next_line(int fd);
 ```
 
-Esto significa que únicamente tiene una variable de entrada, siendo un número entero representando un descriptor de archivos; y una variable de salida: una cadena de caracteres conteniendo la línea leída, o nulo si ha habido un fallo o si la lectura del archivo ha concluido.
+It has just a single input value: an integer representing a file descriptor. It returns a string containing the read line, or `NULL` if memory allocation has failed or the end of the file has been reached.
 
-La cabecera `get_next_line.h` define una macro "BUFFER\_SIZE", que indica el número de caracteres del buffer que se van a leer cada vez que se ejecuta el comando `read`. Por defecto son 4096, que tiene el máximo rendimiento para buffers pequeños en Linux.
+The header `get_next_line.h` defines the macro `BUFFER_SIZE`, which defines the number of characters to be read in the buffer each time the function `read` is called. Its default value is 4096, which has the maximum throughput for small buffers in Linux systems.
 
-La función utiliza como variable estática una cadena de caracteres denominada `stsh` (stash) en el código o "residuo" en este README, en donde se guardará la línea. Si no existe, la crea duplicando una cadena vacía utilizando la función `ft_strdup`, la cual reserva memoria. Si es la primera vez que se ejecuta el programa, va leyendo el archivo hasta encontrar un salto de línea. Si no es la primera vez, comprueba, mediante la función `ft_strchr`, que no haya saltos de línea antes de volver a leer. Si los hay, extrae la siguiente línea sin leer el archivo. Finalmente, el programa devuelve la línea si existe.
+The static variable used is a string declared as `stsh`, which will be the stash where the line will lie. If it doesn't exist, it will be created by duplicating an empty string using `ft_strdup`, allocating memory. On the first call the file is read until a newline is found. On the next calls the function checks there are no newlines in the stash before reading again, or the line is extracted without reading the file. Finally, the program returns the read line, if it exists.
 
-El programa puede devolver nulo si:
+The program may return `NULL` if:
 
-- El descriptor de archivos usado como parámetro de entrada no es válido.
-- El tamaño de buffer no es un número natural (ni negativo no 0).
-- La reserva de memoria del residuo falla.
-- Si la línea no existe. En este caso, se libera el residuo antes de devolver nulo.
+- File descriptor is not valid (less than 0 or greater than 1024).
+- Buffer size is less or equal to 0.
+- Stash memory allocation fails.
+- Line doesn't exists: the stash is freed before returning `NULL`.
 
-Para leer el archivo primero se asigna memoria a un buffer de tamaño BUFFER\_SIZE + el carácter nulo. Luego se va leyendo el archivo, poniendo el carácter nulo al final del buffer, ya sea en su última posición o en el final del archivo si llega. Después crea una variable temporal que guarda el residuo para ser liberado tras juntar el residuo con el buffer con `ft_strjoin`. Esto se hace a fin de evitar fugas de memoria. Finalmente, si `ft_strchr` detecta un salto de línea o el número de bytes leídos es menor al tamaño del buffer, se libera el buffer y se crea la línea.
+In order to read the file, first memory is allocated for a buffer of `BUFFER_SIZE + 1` bytes. Then the file is read, setting the null character (`\0`) at the end of the last buffer byte or at the end of the file. Next, a temporal variable saves the stash and is freed after joining buffer with stash with `ft_strjoin` in order to prevent memory leaks. Finally, if `ft_strchr` detects a newline or the number of read bytes is lower than `BUFFER_SIZE`, the buffer is freed and the line is created.
 
-La lectura del archivo puede devolver nulo si:
+The file reading may return `NULL` if:
 
-- Falla la reserva de memoria del buffer.
-- El número de bytes leídos es negativo. En este caso, libera el buffer.
-- Por alguna razón desconocida la lectura escapa del bucle, a pesar de que no debería hacerlo sin crear la línea, liberando el buffer.
+- Memory allocation for the buffer fails.
+- Number of read bytes is negative: the buffer is freed.
+- The reading loop breaks for unknown reasons, freeing the buffer.
 
-Para crear la línea primero se crea una variable temporal copia del residuo con `ft_strdup` para evitar errores. Dicha variable temporal se libera cuando se encuentra con un iterador un salto de línea o el final de la cadena. Luego se crea la línea con el comando `ft_substr`, empezando desde su posición inicial y terminando en el salto de línea o el final de la cadena. Después se vuelve a crear una variable temporal para cortar la cadena desde el carácter posterior al salto de línea o nulo hasta su final. En el último caso, el residuo estará vacio. Finalmente devuelve la línea. El residuo estará guardado para futuras llamadas de `get_next_line`.
+In order to create the line a temporal copy of the stash is created with `ft_strdup`, which is freed an iterator loop finds a newline or the end of the string. Then the line is created using `ft_substr` from the starting position to the newline/null character. Next, another temporal variable is created to store the part of the string not belonging to the line. If it's the last line, the stash will be empty. Finally, the line is returned, while the stash will remain for future `get_next_line` calls.
 
-La creación de la línea devuelve nulo únicamente si la línea creada está vacía.
+Line creation returns `NULL` only if the created line is empty.
 
-Nótese que tanto para la lectura de línea como para su creación la variable de entrada no es el residuo, sino su dirección de memoria. Esto se hace para que el residuo se guarde entre líneas.
+For the line reading, the input variable is not the stash, but its memory address in order to save the stash between lines.
 
-### Parte bonus
+### Bonus
 
-Como ejercicios adicionales se han creado los mismos archivos con el sufijo `_bonus.c/h`. Dichos archivos requieren:
+As bonus, the same files were created with the suffix `_bonus.c/h`. Such bonus goals require:
 
-- El uso de una única variable estática.
-- La capacidad de leer múltiples descriptores de archivos simultáneamente, sin perder la información de ninguno de ellos entre llamadas.
+- The use of a single static variable.
+- The capacity to read multiple file descriptors at the same time, no information losses between calls on different file descriptors.
 
-Para el primer requisito no se realizaron cambios debido a que ya se estaba utilizando una sola variable estática, el residuo.
+No changes were made for the first requisite because it was already implemented in the base function: the stash is the only static variable.
 
-Para el segundo requisito se declaró como variable estática un array de 1024 cadenas de caracteres:
+For the second requisite, the static variable was declared as a 1024-size string array:
 
-```vim
+```c
 static char	*stsh[1024];
 ```
 
-Finalmente, para que decida el descriptor de archivos concreto se realizó la sustitución `stsh` por `stsh[fd]` en la función `get_next_line` sin reemplazar en las funciones estáticas. En la finalización del programa no es necesario liberar el array; simplemente se libera la cadena del descriptor de archivos correspondiente en el array.
+Finally, in order to decide which file descriptor to read, `stsh` was replaced by `stsh[1024]` in the base function, without modifying the static functions. At the end of the program the array is not freed, but the strings corresponding to the concerning file descriptors.
 
-## Instrucciones
+## Instructions
 
-Para ejecutar `get_next_line` únicamente se requiere tener los archivos .c en el directorio raíz del archivo .c que se va a ejecutar. También hay que incluir en dicho archivo .c la cabecera .h:
+To call `get_next_line`, the `.c` files need to be inside the directory along with the `.c` files where the function has to be called. n such `.c` files the header must be included:
 
-```vim
+```c
 #include "get_next_line.h"
 ```
 
-Para el correcto funcionamiento de `get_next_line`, tomando `fd` como el descriptor de archivos a leer y `line` como la siguiente línea del descriptor de archivos, dicha función habrá de ejecutarse en un bucle de la siguiente forma:
+In order to call `get_next_line` correctly, being `fd` the file descriptor to read and `line` the next line in the file descriptor, such function should be called in a loop like this:
 
-```vim
+```c
 while (line)
 {
-	//comandos
+	//commands
 	line = get_next_line(fd);
-	//otros comandos, incluyendo posiblemente printf("%s", line)
+	//other commands, for example printf("%s", line)
 }
 ```
 
-Para ejecutar correctamente un programa con `get_next_line` variando el tamaño del buffer se tiene que ejecutar:
+To use `get_next_line` varying the buffer size, compile the program like this:
 
 ```bash
-{CC} {CFLAGS} -D BUFFER_SIZE={int} *.c
+{CC} {CFLAGS} -D BUFFER_SIZE=<int> *.c
 ```
 
-En este caso, CC será el compilador (en mi caso he usado cc, pero también vale gcc), CFLAGS son las flags (en mi caso -Wall -Werror -Wextra), y finalmente {int} deberá ser sustituido por el número de bytes que se leerán cada vez que el programa lea el archivo.
+In this case, `CC` is the compiler, `CFLAGS` are the compilation flags and `<int>` may be any integer. If executed without the `-D` flag, the default buffer size will be 4096, defined in the header.
 
-Si se ejecuta sin la flag `-D` el tamaño del buffer será 4096, que es el que se define por defecto en `get_next_line.h`.
+## Resources
 
-## Recursos
+42 subject for this project links to the [static variables Wikipedia page](https://es.wikipedia.org/wiki/Variable_est%C3%A1tica). Pages related to [static](https://es.wikipedia.org/wiki/Variable_local) and [global variables](https://es.wikipedia.org/wiki/Variable_global) helped distinguishing both.
 
-El subject de 42 para este proyecto enlaza al artículo de Wikipedia de las variables estáticas (https://es.wikipedia.org/wiki/Variable_est%C3%A1tica). Las páginas relacionadas con las variables locales (https://es.wikipedia.org/wiki/Variable_local) y globales (https://es.wikipedia.org/wiki/Variable_global) ayudaron a distinguir entre ambas.
+[Francinette](https://github.com/WaRtr0/francinette-image) was used to check edge cases. Additionally, [Torturette](https://github.com/Univers42/Torturette) was used to check memory leaks.
 
-Para comprobar el correcto funcionamiento de la función se ha utilizado la francinette (https://github.com/WaRtr0/francinette-image).
+[Evan Jones's website](https://www.evanjones.ca/read-write-buffer-size.html) justified the default buffer size choice.
 
-La página del ingeniero de software Evan Jones (https://www.evanjones.ca/read-write-buffer-size.html) justificó la elección el tamaño de buffer por defecto.
+### AI usage
 
-### Uso de inteligencia artificial
+No AI was used for this project, either for function code generation, learning assistant, README creation or edge cases code generation.
 
-No se ha utilizado inteligencia artificial generativa para este proyecto, ya sea para la creación de código, la comprensión de conceptos, la creación de este README o la generación de códigos de prueba de casos límite.
+## Annex
 
-## Anexo
+### Static vs global variable
 
-### Variable estática vs global
+The subject specifies to use *static* variables, but not *global* variables. This may lead to confusion between both. In this section their similarities and differences will be discussed.
 
-El hecho de que `get_next_line` utilice variables estáticas pero que en el subject indique explícitamente el uso prohibido de las variables globales puede llevar a uno a confusión entre ambas. En este apartado se discutirán sus similitudes y diferencias.
+For starters, global variables are a subset of static variables, meaning all global variables are implicitly static. So, their lifetime lasts along the execution of the whole program. In this sections, all static variables which are not global will be called *local*.
 
-Para empezar, las variables globales son un subconjunto de las variables estáticas. Esto significa que todas las variables globales son implícitamente estáticas. Por tanto, su vida transcurre a lo largo de la ejecución de todo el programa. Para evitar confusiones, denominaré a las variables estáticas no globales como locales.
+The main difference between local and global variables are their scope. On the one hand, local variables, like the one used in this project, has their scope within the function where it is declared: one cannot call a local variable in other source files to refer to the same object.
 
-La principal diferencia entre las variables locales y globales es su alcance. Las variables locales, como la que se ha usado en este proyecto, únicamente tienen alcance dentro de la función en donde se llama. Esto significa que no se puede llamar a la variable local en otros archivos fuente para referirse al mismo objeto.
+On the other hand, global variables have a scope outside the function; in C they can be declared as `extern` at the beginning of the file. This can create dependencies and increase the complexity of the program, so its use is not recommended; especially if they are not mathematical or physical variables such as $\pi$, $e$, $c$ or $\hbar$. They should be declared with understandable names without any chance of overlapping with other variables.  Furthermore, 42 Norm says global variables must be declared as:
 
-Sin embargo, las variables globales también tienen alcance fuera de dicho programa declarándolas como `extern` al principio del archivo. Esto puede crear dependencias que pueden aumentar la complejidad del programa, por lo que su uso no está recomendado, principalmente si no son constantes matemáticas o físicas como *e* o *c*, declarándolas con nombres comprensibles sin que exista posibilidad de solapamiento con otras variables. Además, la Norma de 42 obliga a declarar las variables globales como:
-
-```vim
+```c
 const static	g_global;
 ```
 
-### Sobre los descriptores de archivos
+### About file descriptors
 
-Cuando se abre un archivo, a éste se le asigna un número entero representando su descriptor de archivos. El número máximo de descriptores de archivos que puede soportar un sistema POSIX se puede mostrar en el terminal ejecutando:
+When a file is open, an integer is assigned to such file, representing its file descriptor. The maximum number a POSIX system can support can be shown in terminal runnung:
 
 ```bash
 ulimit -Sn
 ```
 
-Normalmente suele soportar 1024 descriptores de archivos, ordenados de 0 a 1023, pero este número puede variar dependiendo del sistema.
+POSIX systems can normally support up to 1024 file descriptors, ordered from 0 to 1023, but this number may vary between systems. Furthermore, all UNIX systems have three default file descriptors:
 
-Además, todo sistema UNIX tiene por defecto tres descriptores de archivos reservados:
+| File descriptor | Name | Example |
+| - | - | - |
+| 0 | Standard input | Input data (keyboard, mouse, ...) |
+| 1 | Standard output | Output data (terminal messages, screen, ...) |
+| 2 | Standard error | Error messages and diagnostics |
 
-- 0: La entrada estándar (stdin). Cada vez que se escribe algo en el terminal se están escribiendo caracteres sobre este descriptor de archivos.
-- 1: La salida estándar (stdout). Todo el texto que está mostrando el terminal se lee escribe en este descriptor de archivos y se lee desde éste.
-- 2: La salida de errores estándar (stderr): Los programas normalmente manejan muchos casos de error, que son enviados a este descriptor de archivos.
-
-Por tanto, cuando se abre un archivo se le asigna el descriptor de archivos más bajo, empezando por el 3 y subiendo.
+Each time a file is open, the lowest file descriptor available is assigned to such file, starting from 3.
